@@ -141,7 +141,7 @@
   }
   function aktualizujPocet() {
     var n = ulozeno.nacti().length;
-    $$('[data-pocet]').forEach(function (el) { el.textContent = n ? '\u00a0(' + n + ')' : ''; });
+    $$('[data-pocet]').forEach(function (el) { el.innerHTML = n ? '<span class="vh">, uloženo: </span>' + n : ''; });
   }
 
   document.addEventListener('click', function (e) {
@@ -162,6 +162,57 @@
     if (stranka === 'muj-program') mujProgram();
   });
 
+  // ---------- kategorie programu: barva + ikona v odznaku (ne barevný pruh) ----------
+  var IKONY = {
+    projekce: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>',
+    prednaska: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12l3-3 2 2 4-4"/>',
+    debata: '<path d="M3.5 5h11v7.5H8L4.5 15.5z"/><path d="M14.5 8.5h6V17l-3-2.5h-6v-2"/>',
+    pozorovani: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/><path d="M17 3.5v3M15.5 5h3"/>',
+    workshop: '<path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/><path d="M14.7 6.3L17 4l3 3-2.3 2.3"/>',
+    detsky: '<path d="M12 2.5c3 2.2 4.5 5.4 4.5 9.5l-2 3.5h-5l-2-3.5c0-4.1 1.5-7.3 4.5-9.5z"/><circle cx="12" cy="9.5" r="1.6"/><path d="M9.5 15.5L7.5 20M14.5 15.5l2 4.5M12 17v4"/>'
+  };
+  function odznak(typ) {
+    return '<span class="odznak odznak--' + typ + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + IKONY[typ] + '</svg>' + C.typ[typ] + '</span>';
+  }
+  function legenda() {
+    return '<section class="legenda" aria-labelledby="h-legenda"><h2 id="h-legenda">Legenda kategorií</h2><ul class="stitky">' +
+      Object.keys(IKONY).map(function (t) { return '<li>' + odznak(t) + '</li>'; }).join('') + '</ul></section>';
+  }
+  // ilustrace karet (vlastní SVG z tools/make-images.py) – soubor podle kategorie, alt text česky
+  var OBRAZKY = {
+    'program-projekce': 'promítací plátno s planetou pod hvězdnou oblohou',
+    'program-prednaska': 'tabule s oběžnou dráhou a řečnický pult',
+    'program-debata': 'dvě bubliny rozhovoru',
+    'program-pozorovani': 'dalekohled mířící na noční oblohu s Měsícem a meteory',
+    'program-workshop': 'ozubené kolo a klíč na pracovním stole',
+    'program-detsky': 'startující raketa s obláčky kouře',
+    'film-hard-scifi': 'vesmírná stanice nad okrajem planety',
+    'film-kosmicka-opera': 'planeta s prstencem a dvě vesmírné lodě',
+    'film-dystopie': 'město mrakodrapů pod kupolí',
+    'film-dokument': 'Země z vesmíru',
+    'film-klasika': 'létající talíř ve stylu starých filmů',
+    'film-kratky': 'filmový pás a hvězda',
+    'film-rodinny': 'raketa a Měsíc',
+    'film-animovany': 'usměvavá planeta s prstencem',
+    'host-reziser': 'filmová klapka',
+    'host-herec': 'postava v kuželu reflektoru',
+    'host-scenarista': 'zápisník a pero',
+    'host-producent': 'filmová cívka',
+    'host-vedec': 'model atomu',
+    'host-astronom': 'dalekohled a Měsíc',
+    'host-moderator': 'mikrofon',
+    'host-lektor': 'tabule s nakreslenou raketou'
+  };
+  function obrazek(klic) {
+    return OBRAZKY[klic] ? '<img class="karta__obrazek" src="images/karty/' + klic + '.svg" width="640" height="360" loading="lazy" alt="Ilustrace: ' + OBRAZKY[klic] + '">' : '';
+  }
+
+  // první věta delšího textu na kartu; celý text zůstává v detailu
+  function veta(t) { var m = String(t).match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : t; }
+  function kdyKde(p) {
+    return esc(C.dny[p.den]) + ', <time datetime="' + p.zacatek + '">' + hm(p.zacatek) + '</time> · ' + esc(SC[p.sceneId].nazev);
+  }
+
   // ---------- karta programové položky ----------
   function odkazOsoby(x) {
     var role = x.role === 'host' ? '' : ' (' + C.roleVPolozce[x.role].toLowerCase() + ')';
@@ -172,17 +223,20 @@
     var s = SC[p.sceneId];
     var filmy = p.filmIds.map(function (id) { return '<a href="filmy.html#' + id + '">' + esc(FI[id].nazev) + '</a>'; }).join(', ');
     var lide = p.ucinkujici.map(odkazOsoby).join(', ');
-    var html = '<article class="polozka typ-' + p.typ + '" id="' + p.id + '">' +
+    var podrobnosti = (filmy ? '<p>' + (p.filmIds.length > 1 ? 'Filmy: ' : 'Film: ') + filmy + '</p>' : '') +
+      (lide ? '<p>Účinkují: ' + lide + '</p>' : '') +
+      (p.typ === 'pozorovani' ? oblohaVKarte(p.den) : '');
+    var html = '<article class="polozka" id="' + p.id + '">' + obrazek('program-' + p.typ) +
       '<h' + h + ' id="' + p.id + '-n">' + esc(p.nazev) + '</h' + h + '>' +
+      '<p class="polozka__odznak">' + odznak(p.typ) + '</p>' +
       '<p class="polozka__meta">' + (moznosti.den ? esc(C.dny[p.den]) + ', ' : '') +
       '<time datetime="' + p.zacatek + '">' + hm(p.zacatek) + '</time>–<time datetime="' + p.konec + '">' + hm(p.konec) + '</time>' +
       ' · <a href="sceny.html#' + s.id + '">' + esc(s.nazev) + '</a></p>' +
-      '<ul class="stitky"><li class="stitek">' + C.typ[p.typ] + '</li><li class="stitek">' + vekText(p.vekOd) + '</li>' +
-      (p.vstup !== 'v-cene' ? '<li class="stitek stitek--akcent">' + C.vstup[p.vstup] + '</li>' : '') + '</ul>' +
       '<p>' + esc(p.popis) + '</p>' +
-      (filmy ? '<p>' + (p.filmIds.length > 1 ? 'Filmy: ' : 'Film: ') + filmy + '</p>' : '') +
-      (lide ? '<p>Účinkují: ' + lide + '</p>' : '') +
-      (p.typ === 'pozorovani' ? oblohaVKarte(p.den) : '') +
+      '<ul class="stitky"><li class="stitek">' + vekText(p.vekOd) + '</li>' +
+      p.tagy.map(function (t) { return '<li class="stitek">' + esc(C.tagy[t]) + '</li>'; }).join('') +
+      (p.vstup !== 'v-cene' ? '<li class="stitek stitek--akcent">' + C.vstup[p.vstup] + '</li>' : '') + '</ul>' +
+      (podrobnosti ? '<details class="vice"><summary>Podrobnosti<span class="vh">: ' + esc(p.nazev) + '</span></summary>' + podrobnosti + '</details>' : '') +
       (moznosti.navic || '') +
       tlacitkoUlozit(p.id) +
       '</article>';
@@ -215,6 +269,106 @@
     if (p.ucinkujici.length) o.performer = p.ucinkujici.map(function (x) { return { '@type': 'Person', name: jmeno(U[x.ucinkujiciId]) }; });
     return o;
   }
+
+  // ---------- účet (maketa, jen localStorage) ----------
+  // Ukládá se jen jméno a e-mail přihlášeného uživatele. Hesla se neukládají ani neověřují, nic se neodesílá.
+  var KLIC_UCET = 'orbita.uzivatel.v1', KLIC_UCTY = 'orbita.ucty.v1';
+  var ucet = {
+    cti: function (k, vychozi) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? vychozi : v; } catch (e) { return vychozi; } },
+    pis: function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    kdo: function () {
+      var u = this.cti(KLIC_UCET, null);
+      return u && typeof u.jmeno === 'string' && typeof u.email === 'string' ? { jmeno: u.jmeno, email: u.email } : null;
+    },
+    prihlas: function (jmeno, email) {
+      var ok = this.pis(KLIC_UCET, { jmeno: jmeno, email: email });
+      if (ok) hlavickaUctu();
+      return ok;
+    },
+    odhlas: function () { this.pis(KLIC_UCET, null); hlavickaUctu(); },
+    // seznam registrovaných (jméno + e-mail), aby přihlášení e-mailem znalo jméno
+    registruj: function (jmeno, email) {
+      var a = this.cti(KLIC_UCTY, []);
+      a = (Array.isArray(a) ? a : []).filter(function (x) { return x && x.email !== email; });
+      a.push({ jmeno: jmeno, email: email });
+      return this.pis(KLIC_UCTY, a);
+    },
+    jmenoPro: function (email) {
+      var a = this.cti(KLIC_UCTY, []);
+      var x = (Array.isArray(a) ? a : []).filter(function (x) { return x && x.email === email; })[0];
+      return x ? x.jmeno : null;
+    }
+  };
+  window.OrbitaUcet = ucet; // pro pokladnu (předvyplnění kontaktu)
+
+  function inicialyZeJmena(j) {
+    return j.trim().split(/\s+/).slice(0, 2).map(function (c) { return c.charAt(0).toUpperCase(); }).join('') || '?';
+  }
+  function hlavickaUctu() {
+    var box = $('[data-ucet]');
+    if (!box) return;
+    var u = ucet.kdo();
+    if (!u) {
+      if (box.getAttribute('data-stav') === 'prihlasen') box.innerHTML = box.getAttribute('data-puvodni');
+      box.removeAttribute('data-stav');
+      return;
+    }
+    if (!box.hasAttribute('data-puvodni')) box.setAttribute('data-puvodni', box.innerHTML);
+    box.setAttribute('data-stav', 'prihlasen');
+    box.innerHTML =
+      '<button type="button" class="ikona-odkaz" aria-expanded="false" aria-controls="ucet-menu">' +
+      '<span class="avatar avatar--mini" aria-hidden="true">' + esc(inicialyZeJmena(u.jmeno)) + '</span>' +
+      '<span class="ikona-odkaz__text">' + esc(u.jmeno) + '</span><span class="vh"> – účet</span></button>' +
+      '<ul class="ucet__menu" id="ucet-menu" hidden>' +
+      '<li class="ucet__kdo">' + esc(u.email) + '</li>' +
+      '<li><a href="muj-program.html">Můj program</a></li>' +
+      '<li><a href="ucet.html#vstupenky">Moje vstupenky</a></li>' +
+      '<li><button type="button" data-odhlasit>Odhlásit</button></li></ul>';
+  }
+  function zavriMenuUctu(vratitFokus) {
+    var b = $('[data-ucet] [aria-expanded="true"]');
+    if (!b) return;
+    b.setAttribute('aria-expanded', 'false');
+    $('#ucet-menu').hidden = true;
+    if (vratitFokus) b.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null;
+    if (!t) return;
+    var b = t.closest('[data-ucet] [aria-controls="ucet-menu"]');
+    if (b) {
+      var otevrit = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(otevrit));
+      $('#ucet-menu').hidden = !otevrit;
+      if (otevrit) $('#ucet-menu a').focus();
+      return;
+    }
+    if (t.closest('[data-odhlasit]')) {
+      ucet.odhlas();
+      oznam('Byli jste odhlášeni.');
+      if (stranka === 'ucet') ucetStranka();
+      else { var odkaz = $('[data-ucet] a'); if (odkaz) odkaz.focus(); }
+      return;
+    }
+    if (!t.closest('[data-ucet]')) zavriMenuUctu(false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') zavriMenuUctu(true); });
+  document.addEventListener('focusin', function (e) { if (!e.target.closest('[data-ucet]')) zavriMenuUctu(false); });
+
+  // ---------- počet v košíku (logika košíku je v kosik.js) ----------
+  function pocetKosiku() {
+    if (!window.Kosik) return;
+    var n = window.Kosik.pocetKusu();
+    $$('[data-kosik-pocet]').forEach(function (el) { el.innerHTML = n ? '<span class="vh">, položek: </span>' + n : ''; });
+  }
+  document.addEventListener('kosik-zmena', pocetKosiku);
+  window.addEventListener('storage', function (e) {
+    if (e.key === KLIC_UCET) { hlavickaUctu(); if (stranka === 'ucet') ucetStranka(); }
+    if (window.Kosik && e.key === window.Kosik.KLIC) {
+      pocetKosiku();
+      if (stranka === 'kosik') kosikStranka();
+    }
+  });
 
   // ---------- mobilní menu ----------
   (function () {
@@ -271,6 +425,8 @@
       });
       if (!zUzivatele) prejdiNaKotvu();
     }
+    var leg = $('#legenda');
+    if (leg) leg.innerHTML = legenda();
     napojFiltr(form, render);
 
     var kopirovat = $('#kopirovat-odkaz');
@@ -306,10 +462,13 @@
         return razeni === 'za' ? -r : r;
       });
       vystup.innerHTML = seznam.length ? '<ul class="seznam seznam--mrizka">' + seznam.map(function (u) {
-        return '<li><article class="karta osoba"><span class="avatar" aria-hidden="true">' + esc(inicialy(u)) + '</span><div>' +
+        var vystoupeni = polozkyOsoby[u.id] || [];
+        return '<li><article class="karta">' + obrazek('host-' + u.role[0]) + '<div>' +
           '<h2><a href="ucinkujici-detail.html?id=' + u.id + '">' + esc(jmeno(u)) + '</a></h2>' +
-          '<p class="meta">' + u.role.map(function (r) { return C.role[r]; }).join(', ') + (u.obor ? ' · ' + esc(u.obor) : '') + '</p>' +
-          '<p>' + plural((polozkyOsoby[u.id] || []).length, ['vystoupení', 'vystoupení', 'vystoupení']) + ' na festivalu</p>' +
+          '<p class="meta">' + (vystoupeni.length ? kdyKde(vystoupeni[0]) + (vystoupeni.length > 1 ? ' a další termíny' : '') : 'Bez vystoupení v programu') + '</p>' +
+          '<p>' + esc(veta(u.medailon)) + '</p>' +
+          '<ul class="stitky">' + u.role.map(function (r) { return '<li class="stitek">' + C.role[r] + '</li>'; }).join('') +
+          (u.obor ? '<li class="stitek">' + esc(u.obor) + '</li>' : '') + '</ul>' +
           '</div></article></li>';
       }).join('') + '</ul>' : '<p>Filtru neodpovídá nikdo. <a href="ucinkujici.html">Zrušit filtry</a></p>';
       var text = 'Zobrazeno: ' + plural(seznam.length, ['host nebo tvůrce', 'hosté a tvůrci', 'hostů a tvůrců']) + '.';
@@ -384,14 +543,18 @@
       }).sort(r);
       vystup.innerHTML = seznam.length ? '<ul class="seznam seznam--mrizka">' + seznam.map(function (x) {
         var projekce = projekceFilmu[x.id] || [];
-        return '<li><article class="karta" id="' + x.id + '">' +
+        return '<li><article class="karta" id="' + x.id + '">' + obrazek('film-' + x.subzanr[0]) +
           '<h2>' + esc(x.nazev) + '</h2>' +
-          '<p class="meta">' + (x.nazevOriginal !== x.nazev ? esc(x.nazevOriginal) + ' · ' : '') +
-          x.rok + ' · ' + x.delkaMin + ' min · ' + x.zeme.map(nazvyZemi).map(esc).join(', ') + '</p>' +
+          '<p class="polozka__odznak">' + odznak('projekce') + '</p>' +
+          '<p class="meta">' + (projekce.length ? kdyKde(projekce[0]) + (projekce.length > 1 ? ' a další termíny' : '') : 'Mimo program') + '</p>' +
+          '<p>' + esc(veta(x.anotace)) + '</p>' +
           '<ul class="stitky">' + x.subzanr.map(function (z) { return '<li class="stitek">' + C.subzanr[z] + '</li>'; }).join('') +
           '<li class="stitek">' + vekText(x.vekovaPristupnost) + '</li>' +
           (x.soutez ? '<li class="stitek stitek--akcent">Soutěž krátkých filmů</li>' : '') + '</ul>' +
-          '<p>' + esc(x.anotace) + '</p>' +
+          '<details class="vice"><summary>Více o filmu<span class="vh">: ' + esc(x.nazev) + '</span></summary>' +
+          '<p class="meta">' + (x.nazevOriginal !== x.nazev ? esc(x.nazevOriginal) + ' · ' : '') +
+          x.rok + ' · ' + x.delkaMin + ' min · ' + x.zeme.map(nazvyZemi).map(esc).join(', ') + '</p>' +
+          (x.anotace.length > veta(x.anotace).length ? '<p>' + esc(x.anotace.slice(veta(x.anotace).length).trim()) + '</p>' : '') +
           '<p>Jazyk: ' + esc(x.jazyk) + (x.titulky ? ', titulky: ' + esc(x.titulky) : '') + '</p>' +
           '<p>Tvůrci: ' + x.stab.map(function (s) {
             return '<a href="ucinkujici-detail.html?id=' + s.ucinkujiciId + '">' + esc(jmeno(U[s.ucinkujiciId])) + '</a> (' + C.roleVeStabu[s.role].toLowerCase() + ')';
@@ -399,7 +562,7 @@
           '<h3>Projekce</h3><ul>' + projekce.map(function (p) {
             return '<li><a href="' + odkazNaPolozku(p) + '">' + esc(C.dny[p.den]) + ', ' + hm(p.zacatek) + '</a> – ' + esc(SC[p.sceneId].nazev) +
               (p.filmIds.length > 1 ? ' (' + esc(p.nazev) + ')' : '') + '</li>';
-          }).join('') + '</ul>' +
+          }).join('') + '</ul></details>' +
           '</article></li>';
       }).join('') + '</ul>' : '<p>Filtru neodpovídá žádný film. <a href="filmy.html">Zrušit filtry</a></p>';
       var text = 'Zobrazeno: ' + plural(seznam.length, ['film', 'filmy', 'filmů']) + '.';
@@ -614,33 +777,259 @@
     prejdiNaKotvu();
   }
 
-  // ---------- vstupenky (simulace nákupu) ----------
+  // ---------- ovládání množství (− / +), Vstupenky i Košík ----------
+  function omez(input) {
+    var min = Number(input.min) || 0, max = Number(input.max) || 10, n = parseInt(input.value, 10);
+    return Math.max(min, Math.min(max, isNaN(n) ? min : n));
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.mnozstvi [data-krok]');
+    if (!b) return;
+    var input = $('input', b.parentNode), puvodni = input.value;
+    input.value = omez(input) + Number(b.getAttribute('data-krok'));
+    input.value = omez(input);
+    if (input.value !== puvodni) input.dispatchEvent(new Event('change', { bubbles: true }));
+    oznam('Počet: ' + input.value);
+  });
+
+  // ---------- validace formulářů (účet, pokladna) ----------
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  // pravidla: [{el, test: fn(hodnota, el) -> chybová hláška nebo ''}]; vrací true, když je vše v pořádku
+  function over(pravidla) {
+    var prvni = null;
+    pravidla.forEach(function (r) {
+      var hlaska = r.test(r.el.type === 'checkbox' ? r.el.checked : r.el.value.trim(), r.el);
+      nastavChybu(r.el, hlaska);
+      if (hlaska && !prvni) prvni = r.el;
+    });
+    if (prvni) prvni.focus();
+    return !prvni;
+  }
+  function nastavChybu(el, hlaska) {
+    var p = document.getElementById(el.id + '-chyba');
+    if (hlaska) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    if (p) p.textContent = hlaska || '';
+  }
+  // po opravě pole chybu hned schovat (nová se ukáže až při dalším odeslání)
+  document.addEventListener('input', function (e) {
+    if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true') nastavChybu(e.target, '');
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.type === 'checkbox' && e.target.checked && e.target.getAttribute('aria-invalid') === 'true') nastavChybu(e.target, '');
+  });
+  var test = {
+    jmeno: function (v) { return !v ? 'Vyplňte jméno.' : v.length < 2 ? 'Jméno musí mít alespoň 2 znaky.' : ''; },
+    email: function (v) { return !v ? 'Vyplňte e-mail.' : !EMAIL.test(v) ? 'Zadejte e-mail ve tvaru jmeno@domena.cz.' : ''; },
+    heslo: function (v) { return !v ? 'Vyplňte heslo.' : v.length < 8 ? 'Heslo musí mít alespoň 8 znaků (teď má ' + v.length + ').' : ''; },
+    telefon: function (v) { return v && !/^\+?[\d\s]{9,16}$/.test(v) ? 'Telefon zadejte číslicemi, např. +420 777 123 456, nebo pole nechte prázdné.' : ''; }
+  };
+
+  // ---------- vstupenky (přidání do košíku) ----------
   function vstupenky() {
-    var form = $('#nakup'), vyst = $('#cena'), stav = $('#stav');
-    function spocitej() {
-      var opt = form.typ.options[form.typ.selectedIndex], n = Math.max(1, Math.min(10, parseInt(form.pocet.value, 10) || 1));
-      var cena = Number(opt.getAttribute('data-cena')) * n;
-      vyst.textContent = cena.toLocaleString('cs-CZ') + ' Kč';
-      return { nazev: opt.textContent, n: n, cena: cena };
+    var stav = $('#stav');
+    if (!window.Kosik) return;
+    $$('form.do-kosiku').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var typ = form.getAttribute('data-typ'), den = form.den ? form.den.value : null, n = omez(form.pocet);
+        form.pocet.value = n;
+        var r = window.Kosik.pridej(typ, den, n);
+        stav.innerHTML = r === null
+          ? 'Přidání se nezdařilo: prohlížeč nepovoluje ukládání dat (např. v anonymním režimu).'
+          : 'Přidáno do košíku: ' + n + '× ' + esc(window.Kosik.nazev(typ, den)).replace(/\.?$/, '.') +
+            (r.omezeno ? ' Jedné položky lze mít v košíku nejvýš ' + window.Kosik.MAX + ' kusů.' : '') +
+            ' <a href="kosik.html">Přejít do košíku</a>';
+        form.pocet.value = 1;
+      });
+    });
+  }
+
+  // ---------- košík a pokladna ----------
+  function kosikStranka() {
+    var K = window.Kosik, obsah = $('#kosik-obsah');
+    if (!K) return;
+    var polozky = K.polozky();
+    if (!$('#krok-hotovo').hidden) return; // po dokončení objednávky zůstává potvrzení
+    if (!polozky.length) {
+      $('#krok-pokladna').hidden = true;
+      $('#krok-kosik').hidden = false;
+      obsah.innerHTML = '<p>Košík je prázdný. Vyberte si na stránce <a href="vstupenky.html">Vstupenky</a>.</p>';
+      return;
     }
-    form.addEventListener('input', spocitej);
+    obsah.innerHTML = '<ul class="kosik">' + polozky.map(function (p) {
+      var id = 'k-' + p.klic.replace(/[^a-z0-9-]/gi, '-');
+      return '<li class="kosik__polozka">' +
+        '<div class="kosik__nazev"><strong>' + esc(p.nazev) + '</strong><span class="meta">' + K.kc(p.cena) + ' / ks</span></div>' +
+        '<div class="mnozstvi" data-klic="' + esc(p.klic) + '">' +
+        '<button type="button" data-krok="-1"><span aria-hidden="true">−</span><span class="vh">Ubrat kus: ' + esc(p.nazev) + '</span></button>' +
+        '<label class="vh" for="' + id + '">Počet kusů: ' + esc(p.nazev) + '</label>' +
+        '<input type="number" id="' + id + '" min="1" max="' + K.MAX + '" value="' + p.pocet + '" inputmode="numeric">' +
+        '<button type="button" data-krok="1"><span aria-hidden="true">+</span><span class="vh">Přidat kus: ' + esc(p.nazev) + '</span></button></div>' +
+        '<p class="kosik__mezisoucet"><span class="vh">Mezisoučet: </span>' + K.kc(p.mezisoucet) + '</p>' +
+        '<button type="button" class="kosik__odebrat" data-odebrat="' + esc(p.klic) + '">Odebrat<span class="vh"> ' + esc(p.nazev) + '</span></button>' +
+        '</li>';
+    }).join('') + '</ul>' +
+      '<p class="kosik__celkem">Celkem: <strong>' + K.kc(K.celkem()) + '</strong></p>' +
+      '<p class="akce"><button type="button" id="k-pokladne" class="tlacitko--hlavni">Pokračovat k pokladně</button> <a class="tlacitko" href="vstupenky.html">Přidat další vstupenky</a></p>';
+    if (!$('#krok-pokladna').hidden) shrnuti();
+  }
+  function shrnuti() {
+    var K = window.Kosik;
+    $('#shrnuti').innerHTML = '<ul class="shrnuti">' + K.polozky().map(function (p) {
+      return '<li><span>' + p.pocet + '× ' + esc(p.nazev) + '</span><span>' + K.kc(p.mezisoucet) + '</span></li>';
+    }).join('') + '</ul><p class="kosik__celkem">Celkem: <strong>' + K.kc(K.celkem()) + '</strong></p>';
+  }
+  function kosik() {
+    var K = window.Kosik;
+    if (!K) return;
+    var form = $('#form-pokladna');
+    function ukazKrok(id) {
+      ['#krok-kosik', '#krok-pokladna', '#krok-hotovo'].forEach(function (k) { $(k).hidden = k !== id; });
+      var h = $(id + ' h2');
+      if (h && id !== '#krok-kosik') h.focus();
+    }
+    $('#kosik-obsah').addEventListener('change', function (e) {
+      var box = e.target.closest('.mnozstvi');
+      if (!box) return;
+      var klic = box.getAttribute('data-klic'), id = e.target.id;
+      var krok = document.activeElement && document.activeElement.getAttribute('data-krok');
+      K.nastav(klic, omez(e.target));
+      // seznam se překreslil – vrátit fokus na stejný prvek (tlačítko −/+ nebo pole)
+      var znovu = krok ? $('.mnozstvi[data-klic="' + klic + '"] [data-krok="' + krok + '"]') : document.getElementById(id);
+      if (znovu) znovu.focus();
+      $('#stav').textContent = 'Košík upraven. Celkem ' + K.kc(K.celkem()) + '.';
+    });
+    $('#kosik-obsah').addEventListener('click', function (e) {
+      var odebrat = e.target.closest('[data-odebrat]');
+      if (odebrat) {
+        var p = K.polozky().filter(function (x) { return x.klic === odebrat.getAttribute('data-odebrat'); })[0];
+        K.odeber(odebrat.getAttribute('data-odebrat'));
+        $('#stav').textContent = (p ? p.nazev + ' odebráno z košíku. ' : '') + (K.pocetKusu() ? 'Celkem ' + K.kc(K.celkem()) + '.' : 'Košík je prázdný.');
+        $('h1').setAttribute('tabindex', '-1');
+        $('h1').focus();
+        return;
+      }
+      if (e.target.closest('#k-pokladne')) {
+        var u = ucet.kdo();
+        if (u) {
+          if (!form.jmeno.value) form.jmeno.value = u.jmeno;
+          if (!form.email.value) form.email.value = u.email;
+        }
+        shrnuti();
+        ukazKrok('#krok-pokladna');
+        $('#stav').textContent = u ? 'Kontaktní údaje jsou předvyplněné z vašeho účtu.' : '';
+      }
+    });
+    document.addEventListener('kosik-zmena', kosikStranka);
+    $('#zpet-do-kosiku').addEventListener('click', function () { ukazKrok('#krok-kosik'); $('#k-pokladne').focus(); });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var s = spocitej();
-      stav.textContent = 'Toto je ukázkový web – nákup neproběhl a nic se neplatí. Vybrali jste: ' + s.nazev + ', ' + s.n + ' ks, celkem ' + s.cena.toLocaleString('cs-CZ') + ' Kč.';
+      var ok = over([
+        { el: form.jmeno, test: test.jmeno },
+        { el: form.email, test: test.email },
+        { el: form.telefon, test: test.telefon },
+        { el: form.souhlas, test: function (v) { return v ? '' : 'Potvrďte, že berete na vědomí, že jde o simulaci.'; } }
+      ]);
+      if (!ok) { $('#stav').textContent = 'Formulář obsahuje chyby, opravte prosím označená pole.'; return; }
+      var o = K.dokonci({ jmeno: form.jmeno.value.trim(), email: form.email.value.trim(), telefon: form.telefon.value.trim() });
+      if (!o) { $('#stav').textContent = 'Objednávku se nepodařilo uložit (košík je prázdný nebo prohlížeč nepovoluje ukládání dat).'; return; }
+      $('#stav').textContent = '';
+      $('#potvrzeni').innerHTML = '<div class="panel"><p>Děkujeme, ' + esc(o.jmeno) + '. Objednávka <strong>' + esc(o.cislo) + '</strong> je uložená jen v tomto prohlížeči.</p>' +
+        '<ul class="shrnuti">' + o.polozky.map(function (p) { return '<li><span>' + p.pocet + '× ' + esc(p.nazev) + '</span><span>' + K.kc(p.mezisoucet) + '</span></li>'; }).join('') + '</ul>' +
+        '<p class="kosik__celkem">Celkem: <strong>' + K.kc(o.celkem) + '</strong></p>' +
+        '<p class="ukazka">Toto je studijní simulace: nic se nezaplatilo, žádný e-mail se neodeslal a vstupenky neplatí.</p>' +
+        '<p class="akce">' + (ucet.kdo() && ucet.kdo().email === o.email ? '<a class="tlacitko" href="ucet.html#vstupenky">Moje vstupenky</a> ' : '') +
+        '<a class="tlacitko" href="program.html">Prohlédnout program</a></p></div>';
+      ukazKrok('#krok-hotovo');
     });
-    spocitej();
+    kosikStranka();
+  }
+
+  // ---------- účet: přihlášení / registrace (maketa) ----------
+  function ucetStranka() {
+    var u = ucet.kdo();
+    $('#ucet-prihlasen').hidden = !u;
+    $('#ucet-formulare').hidden = !!u;
+    $('h1').textContent = u ? 'Můj účet' : 'Přihlášení';
+    if (!u) return;
+    $('#ucet-kdo').innerHTML = 'Přihlášeni jako <strong>' + esc(u.jmeno) + '</strong> (' + esc(u.email) + ').';
+    var obj = window.Kosik ? window.Kosik.objednavky(u.email) : [];
+    $('#moje-vstupenky').innerHTML = obj.length ? '<ul class="seznam">' + obj.map(function (o) {
+      return '<li><article class="karta">' +
+        '<p class="meta">Objednávka ' + esc(o.cislo) + ' · <time datetime="' + esc(o.datum) + '">' + new Date(o.datum).toLocaleDateString('cs-CZ') + '</time></p>' +
+        '<ul>' + o.polozky.map(function (p) { return '<li>' + Number(p.pocet) + '× ' + esc(p.nazev) + '</li>'; }).join('') + '</ul>' +
+        '<p>Celkem ' + window.Kosik.kc(Number(o.celkem)) + ' (ukázka, nezaplaceno)</p></article></li>';
+    }).join('') + '</ul>' : '<p>Zatím žádné vstupenky. <a href="vstupenky.html">Vybrat vstupenky</a></p>';
+  }
+  function ucetFormulare() {
+    var taby = $$('[role="tab"]');
+    function vyber(tab, fokus) {
+      taby.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (fokus) tab.focus();
+    }
+    taby.forEach(function (t, i) {
+      t.addEventListener('click', function () { vyber(t, false); });
+      t.addEventListener('keydown', function (e) {
+        var dalsi = e.key === 'ArrowRight' ? taby[(i + 1) % taby.length] : e.key === 'ArrowLeft' ? taby[(i - 1 + taby.length) % taby.length] :
+          e.key === 'Home' ? taby[0] : e.key === 'End' ? taby[taby.length - 1] : null;
+        if (dalsi) { e.preventDefault(); vyber(dalsi, true); }
+      });
+    });
+    if (location.hash === '#registrace') vyber($('#tab-registrace'), false);
+
+    function hotovo(jmeno, email, zprava) {
+      if (!ucet.prihlas(jmeno, email)) { oznam('Přihlášení se nezdařilo: prohlížeč nepovoluje ukládání dat.'); return; }
+      ucetStranka();
+      oznam(zprava);
+      var h = $('h1'); h.setAttribute('tabindex', '-1'); h.focus();
+    }
+    var fp = $('#form-prihlaseni');
+    fp.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!over([{ el: fp.email, test: test.email }, { el: fp.heslo, test: test.heslo }])) return;
+      var email = fp.email.value.trim();
+      fp.heslo.value = '';
+      hotovo(ucet.jmenoPro(email) || email.split('@')[0], email, 'Přihlášení proběhlo (ukázka).');
+    });
+    var fr = $('#form-registrace');
+    fr.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ok = over([
+        { el: fr.jmeno, test: test.jmeno },
+        { el: fr.email, test: test.email },
+        { el: fr.heslo, test: test.heslo },
+        { el: fr.heslo2, test: function (v) { return !v ? 'Zopakujte heslo.' : v !== fr.heslo.value.trim() ? 'Hesla se neshodují.' : ''; } },
+        { el: fr.souhlas, test: function (v) { return v ? '' : 'Pro registraci je potřeba souhlasit s podmínkami.'; } }
+      ]);
+      if (!ok) return;
+      var jmeno = fr.jmeno.value.trim(), email = fr.email.value.trim();
+      fr.heslo.value = ''; fr.heslo2.value = ''; // heslo se nikam neukládá
+      ucet.registruj(jmeno, email);
+      hotovo(jmeno, email, 'Registrace proběhla (ukázka). Jste přihlášeni.');
+    });
+    $('#google-maketa').addEventListener('click', function () {
+      hotovo('Ukázkový Uživatel', 'ukazka@orbita-festival.example', 'Přihlášeno ukázkovým účtem (maketa, bez spojení s Googlem).');
+    });
+    ucetStranka();
+    if (location.hash === '#vstupenky' && ucet.kdo()) $('#vstupenky').focus();
   }
 
   // ---------- spuštění ----------
   aktualizujPocet();
+  pocetKosiku();
+  hlavickaUctu();
   var q = new URLSearchParams(location.search).get('q');
   if (q && $('#q')) $('#q').value = q;
 
   var stranky = {
     'program': program, 'ucinkujici': ucinkujici, 'ucinkujici-detail': detail, 'filmy': filmy, 'hledat': hledat,
     'muj-program': function () { mujProgram(); $('#stahnout-ics').addEventListener('click', stahniIcs); $('#tisk').addEventListener('click', function () { window.print(); }); },
-    'uvod': uvod, 'obloha': oblohaStranka, 'vstupenky': vstupenky
+    'uvod': uvod, 'obloha': oblohaStranka, 'vstupenky': vstupenky, 'kosik': kosik, 'ucet': ucetFormulare
   };
   if (stranky[stranka]) stranky[stranka]();
 })();

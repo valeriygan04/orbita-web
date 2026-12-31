@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/style.css">
   <script>document.documentElement.classList.add('js');</script>
   <script src="js/data.js" defer></script>
+  <script src="js/kosik.js" defer></script>
   <script src="js/app.js" defer></script>
   <script type="application/ld+json">{
  "@context": "https://schema.org",
@@ -105,6 +106,11 @@
     <div class="obal">
       <div class="hlavicka__radek">
         <p class="logo"><a href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><ellipse cx="16" cy="16" rx="13" ry="6" fill="none" stroke="#5fd3e6" stroke-width="2" transform="rotate(-25 16 16)"/><circle cx="16" cy="16" r="5" fill="#ffc857"/><circle cx="27" cy="11" r="2" fill="#f2f4fa"/></svg><span>Orbita <small>2027</small></span></a></p>
+        <div class="hlavicka__akce">
+          <a class="ikona-odkaz" href="muj-program.html"><svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="ikona-odkaz__text">Můj program</span><span class="pocet" data-pocet></span></a>
+          <a class="ikona-odkaz" href="kosik.html"><svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 3.5h3l2.4 11.2h10.6l2-7.7H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></svg><span class="ikona-odkaz__text">Košík</span><span class="pocet" data-kosik-pocet></span></a>
+          <div class="ucet" data-ucet><a class="ikona-odkaz" href="ucet.html"><svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="ikona-odkaz__text">Přihlásit se</span></a></div>
+        </div>
         <button type="button" class="menu-tlacitko" aria-expanded="false" aria-controls="hlavni-nav" hidden>Menu</button>
         <form class="hledani" role="search" action="hledat.html" method="get">
           <label class="vh" for="q">Hledat na webu</label>
@@ -120,57 +126,29 @@
           <li><a href="sceny.html">Scény</a></li>
           <li><a href="prakticke-informace.html">Praktické info</a></li>
           <li><a href="vstupenky.html" aria-current="page">Vstupenky</a></li>
-          <li><a href="muj-program.html">Můj program<span data-pocet></span></a></li>
         </ul>
       </nav>
     </div>
   </header>
   <main id="obsah" class="obal" tabindex="-1">
     <h1>Vstupenky</h1>
+    <img class="hero-obrazek" src="images/hero/vstupenky.svg" width="1200" height="360" alt="Ilustrace: promítací plátno, startující raketa a dalekohled.">
     <p>Vstupenka platí na všechny scény a celý program včetně nočního pozorování a festivalového autobusu. Workshopy pro děti vyžadují bezplatnou rezervaci.</p>
-    <div class="tabulka" role="region" aria-labelledby="t-cenik" tabindex="0">
-      <table>
-        <caption id="t-cenik">Ceník</caption>
-        <thead><tr><th scope="col">Vstupenka</th><th scope="col">Platnost</th><th scope="col">Cena</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Permanentka</th><td>všechny 4 dny</td><td>1 290 Kč</td></tr>
-          <tr><th scope="row">Jednodenní vstupenka</th><td>1 den dle výběru</td><td>490 Kč</td></tr>
-          <tr><th scope="row">Rodinná permanentka</th><td>2 dospělí a až 3 děti do 15 let, 4 dny</td><td>2 990 Kč</td></tr>
-          <tr><th scope="row">Snížená permanentka</th><td>studenti, senioři 65+, držitelé ZTP, 4 dny</td><td>890 Kč</td></tr>
-          <tr><th scope="row">Tábořiště</th><td>místo pro stan na celý festival, 1 osoba</td><td>350 Kč</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p class="ukazka">Studijní simulace: nákup nic nestojí, nic se neodesílá a neplatí.</p>
+    <ul class="seznam seznam--mrizka vstupenky">
+        <li><article class="karta vstupenka" id="v-permanentka"><h2 id="h-v-permanentka">Permanentka</h2><p class="meta">všechny 4 dny</p><p>Celý festival: všechny projekce, debaty i noční pozorování.</p><p class="cena">1 290 Kč</p><form class="do-kosiku jen-js" novalidate data-typ="permanentka" aria-labelledby="h-v-permanentka"><div class="mnozstvi"><button type="button" data-krok="-1"><span aria-hidden="true">−</span><span class="vh">Ubrat kus: Permanentka</span></button><label class="vh" for="pocet-permanentka">Počet kusů: Permanentka</label><input type="number" id="pocet-permanentka" name="pocet" min="1" max="10" value="1" inputmode="numeric"><button type="button" data-krok="1"><span aria-hidden="true">+</span><span class="vh">Přidat kus: Permanentka</span></button></div><button type="submit" class="tlacitko--hlavni">Přidat do košíku</button></form></article></li>
+        <li><article class="karta vstupenka" id="v-jednodenni"><h2 id="h-v-jednodenni">Jednodenní vstupenka</h2><p class="meta">1 den dle výběru</p><p>Jeden den programu včetně večerních projekcí a pozorování.</p><p class="cena">490 Kč</p><form class="do-kosiku jen-js" novalidate data-typ="jednodenni" aria-labelledby="h-v-jednodenni"><div class="pole"><label for="den-jednodenni">Den</label><select id="den-jednodenni" name="den"><option value="2027-08-12">Čtvrtek 12. 8.</option><option value="2027-08-13">Pátek 13. 8.</option><option value="2027-08-14">Sobota 14. 8.</option><option value="2027-08-15">Neděle 15. 8.</option></select></div><div class="mnozstvi"><button type="button" data-krok="-1"><span aria-hidden="true">−</span><span class="vh">Ubrat kus: Jednodenní vstupenka</span></button><label class="vh" for="pocet-jednodenni">Počet kusů: Jednodenní vstupenka</label><input type="number" id="pocet-jednodenni" name="pocet" min="1" max="10" value="1" inputmode="numeric"><button type="button" data-krok="1"><span aria-hidden="true">+</span><span class="vh">Přidat kus: Jednodenní vstupenka</span></button></div><button type="submit" class="tlacitko--hlavni">Přidat do košíku</button></form></article></li>
+        <li><article class="karta vstupenka" id="v-rodinna"><h2 id="h-v-rodinna">Rodinná permanentka</h2><p class="meta">2 dospělí a až 3 děti do 15 let, 4 dny</p><p>Pro celou rodinu na všechny čtyři dny, včetně Raketové louky.</p><p class="cena">2 990 Kč</p><form class="do-kosiku jen-js" novalidate data-typ="rodinna" aria-labelledby="h-v-rodinna"><div class="mnozstvi"><button type="button" data-krok="-1"><span aria-hidden="true">−</span><span class="vh">Ubrat kus: Rodinná permanentka</span></button><label class="vh" for="pocet-rodinna">Počet kusů: Rodinná permanentka</label><input type="number" id="pocet-rodinna" name="pocet" min="1" max="10" value="1" inputmode="numeric"><button type="button" data-krok="1"><span aria-hidden="true">+</span><span class="vh">Přidat kus: Rodinná permanentka</span></button></div><button type="submit" class="tlacitko--hlavni">Přidat do košíku</button></form></article></li>
+        <li><article class="karta vstupenka" id="v-snizena"><h2 id="h-v-snizena">Snížená permanentka</h2><p class="meta">studenti, senioři 65+, držitelé ZTP, 4 dny</p><p>Celý festival za nižší cenu, průkaz ukážete u vstupu.</p><p class="cena">890 Kč</p><form class="do-kosiku jen-js" novalidate data-typ="snizena" aria-labelledby="h-v-snizena"><div class="mnozstvi"><button type="button" data-krok="-1"><span aria-hidden="true">−</span><span class="vh">Ubrat kus: Snížená permanentka</span></button><label class="vh" for="pocet-snizena">Počet kusů: Snížená permanentka</label><input type="number" id="pocet-snizena" name="pocet" min="1" max="10" value="1" inputmode="numeric"><button type="button" data-krok="1"><span aria-hidden="true">+</span><span class="vh">Přidat kus: Snížená permanentka</span></button></div><button type="submit" class="tlacitko--hlavni">Přidat do košíku</button></form></article></li>
+        <li><article class="karta vstupenka" id="v-tabor"><h2 id="h-v-tabor">Tábořiště</h2><p class="meta">místo pro stan na celý festival, 1 osoba</p><p>Místo pro stan přímo u areálu, k noční obloze to máte pár kroků.</p><p class="cena">350 Kč</p><form class="do-kosiku jen-js" novalidate data-typ="tabor" aria-labelledby="h-v-tabor"><div class="mnozstvi"><button type="button" data-krok="-1"><span aria-hidden="true">−</span><span class="vh">Ubrat kus: Tábořiště</span></button><label class="vh" for="pocet-tabor">Počet kusů: Tábořiště</label><input type="number" id="pocet-tabor" name="pocet" min="1" max="10" value="1" inputmode="numeric"><button type="button" data-krok="1"><span aria-hidden="true">+</span><span class="vh">Přidat kus: Tábořiště</span></button></div><button type="submit" class="tlacitko--hlavni">Přidat do košíku</button></form></article></li>
+    </ul>
+    <p id="stav" class="stav" role="status"></p>
+    <noscript><p class="panel">Přidání do košíku vyžaduje JavaScript. Ceny výše platí i bez něj.</p></noscript>
     <ul>
       <li>Děti do 6 let mají vstup zdarma.</li>
       <li>Doprovod držitele průkazu ZTP/P má vstup zdarma.</li>
       <li>Vstupenky platí i za deště – projekce z Kopule se přesouvají do Sálu Planeta.</li>
     </ul>
-
-    <section class="panel" aria-labelledby="h-nakup">
-      <h2 id="h-nakup">Nákup vstupenek (ukázka)</h2>
-      <p>Tento web je studijní projekt. Nákup je jen simulace – nic se neplatí a nezadáváte žádné osobní údaje.</p>
-      <form id="nakup" action="vstupenky.html" method="get">
-        <div class="pole">
-          <label for="typ">Typ vstupenky</label>
-          <select id="typ" name="typ">
-            <option value="permanentka" data-cena="1290">Permanentka – 1 290 Kč</option>
-            <option value="jednodenni" data-cena="490">Jednodenní vstupenka – 490 Kč</option>
-            <option value="rodinna" data-cena="2990">Rodinná permanentka – 2 990 Kč</option>
-            <option value="snizena" data-cena="890">Snížená permanentka – 890 Kč</option>
-            <option value="tabor" data-cena="350">Tábořiště – 350 Kč</option>
-          </select>
-        </div>
-        <div class="pole">
-          <label for="pocet">Počet kusů (1–10)</label>
-          <input type="number" id="pocet" name="pocet" min="1" max="10" value="1" inputmode="numeric">
-        </div>
-        <p>Celkem: <output id="cena" for="typ pocet">–</output></p>
-        <button type="submit" class="tlacitko--hlavni">Pokračovat k platbě (ukázka)</button>
-        <p id="stav" class="stav" role="status"></p>
-        <noscript><p class="panel upozorneni">Výpočet ceny a simulace nákupu vyžadují JavaScript.</p></noscript>
-      </form>
-    </section>
   </main>
   <footer class="paticka">
     <div class="obal paticka__mrizka">
@@ -192,6 +170,7 @@
       <section aria-labelledby="pat-web">
         <h2 id="pat-web">O tomto webu</h2>
         <p>Orbita je fiktivní festival vytvořený pro studijní projekt. Všechny osoby, filmy a organizace jsou smyšlené. Festival ani pořadatel nejsou spojeni s hvězdárnou v Ondřejově.</p>
+        <p>Všechny obrázky jsou vlastní vektorové ilustrace vytvořené pro tento projekt, bez fotografií z cizích zdrojů.</p>
       </section>
     </div>
   </footer>
